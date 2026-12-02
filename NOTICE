@@ -11,3 +11,7 @@ handling, and optional fused activation preprocessing.
 
 Third-party dependencies, model weights and datasets retain their own terms.
 The MACaQ Apache-2.0 license does not relicense those components or runtimes.
+
+The Wan Diff4Diff pipeline adapts Hugging Face Diffusers WanPipeline.
+Copyright 2025 The Wan Team and The HuggingFace Team. All rights reserved.
+Distributed under the Apache License 2.0.

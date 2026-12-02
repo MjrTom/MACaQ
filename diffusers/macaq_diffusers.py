@@ -60,11 +60,44 @@ def replace(transformer, name, module):
     setattr(transformer.get_submodule(parent), leaf, module)
 
 
+def split_svd(weight, rank, activation_rms=None):
+    """Fit a low-rank branch, then return the remainder and factors in source coordinates."""
+    import torch
+
+    weight = weight.float()
+    if activation_rms is not None:
+        # Favor active input directions without the full dynamic range of RMS
+        # weighting. Undo this fitting-only transform in the down projection.
+        scale = activation_rms.clamp_min(1e-6).sqrt()
+        target = weight * scale
+    else:
+        target = weight
+    # Randomized truncated SVD avoids computing all singular vectors of each
+    # large DiT projection. Use a private RNG so calibration seeds are unaffected.
+    generator = torch.Generator(device=weight.device).manual_seed(0)
+    q = min(rank + 32, *weight.shape)
+    probe = torch.randn(weight.shape[1], q, device=weight.device, dtype=weight.dtype,
+                        generator=generator)
+    basis = torch.linalg.qr(target @ probe).Q
+    for _ in range(4):
+        right = torch.linalg.qr(target.T @ basis).Q
+        basis = torch.linalg.qr(target @ right).Q
+    u, s, vh = torch.linalg.svd(basis.T @ target, full_matrices=False)
+    s = s[:rank].sqrt()
+    up = ((basis @ u[:, :rank]) * s).bfloat16().contiguous()
+    down = vh[:rank] * s[:, None]
+    if activation_rms is not None:
+        down = down / scale
+    down = down.bfloat16().contiguous()
+    return torch.addmm(weight, up.float(), down.float(), alpha=-1), down, up
+
+
 def quantize(transformer, run_calibration, family, flips=512, max_rows=1024, progress=None,
-             keep_layers=()):
+             keep_layers=(), svd_rank=0):
     import fnmatch
     import torch
-    from macaq_mxfp4 import mxfp4_realquant_h, OCPDenseW4A4Linear
+    from kernels import DiffusionW4A4Linear
+    from macaq_mxfp4 import mxfp4_realquant_h
 
     if flips < 1 or max_rows < 1:
         raise ValueError("flips and max_rows must be positive")
@@ -77,6 +110,10 @@ def quantize(transformer, run_calibration, family, flips=512, max_rows=1024, pro
     inventory = [(name, module) for name, module in inventory if name not in retained]
     if not inventory:
         raise ValueError("keep-layers must leave at least one quantized layer")
+    if svd_rank not in (0, 8, 16, 32, 64) or any(
+        svd_rank > min(module.in_features, module.out_features) for _, module in inventory
+    ):
+        raise ValueError("SVD rank must be supported and fit every quantized projection")
     stats, counts, handles = {}, {}, []
 
     def hook(name):
@@ -107,9 +144,14 @@ def quantize(transformer, run_calibration, family, flips=512, max_rows=1024, pro
         for index, (name, module) in enumerate(inventory):
             if progress is not None:
                 progress(index, len(inventory), name)
+            h = stats.pop(name)
+            weight, down, up = module.weight, None, None
+            if svd_rank:
+                rms = h.diagonal().div(counts[name]).clamp_min(0).sqrt()
+                weight, down, up = split_svd(weight, svd_rank, activation_rms=rms)
             art = mxfp4_realquant_h(
-                module.weight,
-                stats.pop(name),
+                weight,
+                h,
                 counts[name],
                 had_block=32,
                 n_flip_iters=flips,
@@ -122,7 +164,7 @@ def quantize(transformer, run_calibration, family, flips=512, max_rows=1024, pro
                 fast_flip=True,
                 compile_flip=False,
             )
-            packed = OCPDenseW4A4Linear(
+            packed = DiffusionW4A4Linear(
                 art["W_packed"],
                 art["W_scales"],
                 art["BH"],
@@ -131,6 +173,8 @@ def quantize(transformer, run_calibration, family, flips=512, max_rows=1024, pro
                 module.out_features,
                 module.in_features,
                 pre_scale=art.get("pre_scale"),
+                svd_down=down,
+                svd_up=up,
             )
             replace(transformer, name, packed)
     return dict(
@@ -142,6 +186,8 @@ def quantize(transformer, run_calibration, family, flips=512, max_rows=1024, pro
         max_rows_per_call=max_rows,
         rows=counts,
         hadamard_block=32,
+        svd_rank=svd_rank,
+        svd_fit="sqrt_activation_rms" if svd_rank else None,
     )
 
 
@@ -162,6 +208,7 @@ def save_checkpoint(transformer, output, recipe):
             in_features=m.in_features,
             out_features=m.out_features,
             bias=m.bias is not None,
+            svd_rank=m.svd_down.shape[0] if getattr(m, "svd_down", None) is not None else 0,
         )
         for n, m in transformer.named_modules()
         if isinstance(m, OCPDenseW4A4Linear)
@@ -220,7 +267,7 @@ def file_hash(path):
 def load_checkpoint(transformer, checkpoint):
     import torch
     from safetensors.torch import load_file
-    from macaq_mxfp4 import OCPDenseW4A4Linear
+    from kernels import DiffusionW4A4Linear
 
     checkpoint = Path(checkpoint)
     manifest = json.loads((checkpoint / "macaq.json").read_text())
@@ -255,6 +302,12 @@ def load_checkpoint(transformer, checkpoint):
             raise ValueError(f"unsupported native input width at {name}")
         if spec["bias"]:
             expected["bias"] = ((rows,), torch.bfloat16)
+        rank = spec.get("svd_rank", 0)
+        if type(rank) is not int or rank not in (0, 8, 16, 32, 64) or rank > min(rows, cols):
+            raise ValueError(f"invalid SVD rank at {name}")
+        if rank:
+            expected["svd_down"] = ((rank, cols), torch.bfloat16)
+            expected["svd_up"] = ((rows, rank), torch.bfloat16)
         for key, (shape, dtype) in expected.items():
             tensor = state.get(name + "." + key)
             if tensor is None or tuple(tensor.shape) != shape or tensor.dtype != dtype:
@@ -268,7 +321,7 @@ def load_checkpoint(transformer, checkpoint):
             raise ValueError(f"linear architecture mismatch at {name}")
     for name, spec in manifest["layers"].items():
         get = lambda key: state.get(name + "." + key)
-        packed = OCPDenseW4A4Linear(
+        packed = DiffusionW4A4Linear(
             get("W_packed"),
             get("W_scales"),
             get("B_inv_T"),
@@ -277,6 +330,8 @@ def load_checkpoint(transformer, checkpoint):
             spec["out_features"],
             spec["in_features"],
             pre_scale=get("pre_scale"),
+            svd_down=get("svd_down") if spec.get("svd_rank") else None,
+            svd_up=get("svd_up") if spec.get("svd_rank") else None,
         )
         replace(transformer, name, packed)
     transformer.load_state_dict(state, strict=True, assign=True)

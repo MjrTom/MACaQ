@@ -8,6 +8,8 @@
 
 > 📣 **News:** Our MACaQ-quantized **Qwen4-27B** models, compatible with **standard llama.cpp**, are coming soon! We'll share the download link here.
 
+> 📣 **News:** MACaQ now supports **Diff4Diff** for Wan2.2 video generation, with fused W4A4 kernels and optional SVD correction. [Get started](diffusers/README.md#wan-with-diff4diff).
+
 **High-quality GGUF for local inference. Model-agnostic quantization beyond text.**
 
 Quantize and run text, image, video and audio models with llama.cpp, vLLM,
@@ -68,7 +70,7 @@ Supports 2-, 3- and 4-bit [GGUF formats](llamacpp/README.md#formats).
 | Model | Instructions |
 |:---|:---|
 | `Qwen/Qwen3-4B` | [Dense Qwen3 workflow](llamacpp/README.md#prepare-a-model) |
-| `Qwen/Qwen3.8-27B` | [Hybrid text workflow](llamacpp/README.md#hybrid-text-models) |
+| `Qwen/Qwen3.8-27B` | [Hybrid text workflow](llamacpp/README.md#hybrid-text-models) · [MACaQ-R](llamacpp/README.md#macaq-r) |
 | `Qwen/Qwen3-30B-A3B` | [MoE workflow](llamacpp/README.md#mixture-of-experts) |
 | `Qwen/Qwen3-Coder-30B-A3B-Instruct` | [MoE workflow](llamacpp/README.md#mixture-of-experts) |
 | `Qwen/Qwen3.6-35B-A3B` | [MACaQ](llamacpp/README.md#qwen36-35b-a3b) · [MACaQ-R](llamacpp/README.md#macaq-r) |
@@ -101,7 +103,7 @@ native formats and block scales. Its GGUFs run with a
 | Unsloth UD-Q4_K_XL | 22.36 GB | 0.015731 |
 | **MACaQ-R Q4_K_XL** | **22.36 GB** | **0.013367** |
 
-Create a MACaQ-R model from a quantized MoE GGUF and its matching original source:
+Create a MACaQ-R model from a quantized GGUF and its matching original source:
 
 ```bash
 .venv-llamacpp/bin/python llamacpp/macaq.py refine \

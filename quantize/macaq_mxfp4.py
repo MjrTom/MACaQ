@@ -55,14 +55,17 @@ class OCPDenseW4A4Linear(nn.Module):
                              None if bias is None else bias.bfloat16().contiguous())
 
     def forward(self, x):
+        return self._forward_macaq(x, self.bias)
+
+    def _forward_macaq(self, x, bias):
         if self.activation_precision == "w4a16":
             from macaq_vllm_mxfp4_dense import mxfp4_w4a16_linear
             return mxfp4_w4a16_linear(
                 x, self.W_packed, self.W_scales, pre_scale=self.pre_scale,
-                BH=self.B_inv_T, bias=self.bias).to(x.dtype)
+                BH=self.B_inv_T, bias=bias).to(x.dtype)
         out = mxfp4_w4a4_linear(
             x.to(torch.bfloat16), self.W_packed, self.W_scales,
-            pre_scale=self.pre_scale, BH=self.B_inv_T, bias=self.bias,
+            pre_scale=self.pre_scale, BH=self.B_inv_T, bias=bias,
             out_scale=1.0)
         return out.to(x.dtype)        # match input dtype (fp16 model) like RealMXFP4Linear
 

@@ -23,6 +23,8 @@ def main():
     q.add_argument("--output", type=Path, required=True)
     q.add_argument("--flips", type=int, default=512)
     q.add_argument("--max-rows", type=int, default=1024)
+    q.add_argument("--svd-rank", type=int, choices=(0, 8, 16, 32, 64), default=0,
+                   help="optional low-rank correction stored alongside packed weights")
     q.add_argument("--keep-layers", action="append", default=[],
                    help="layer-name glob retaining source precision for sensitive layers")
     r = sub.add_parser("run")
@@ -32,6 +34,8 @@ def main():
     r.add_argument("--fp8-layers", action="append", default=[],
                    help="layer-name glob using FP8 activations; packed weights stay 4-bit")
     for p in (q, r):
+        p.add_argument("--diff4diff", action="store_true", default=None,
+                       help="paired guidance for Wan text-to-video")
         p.add_argument(
             "--model",
             required=p is q,
@@ -55,6 +59,7 @@ def main():
     saved = (json.loads((args.checkpoint / "macaq.json").read_text())
              if args.action == "run" else None)
     family_hint = args.family if saved is None else saved["recipe"]["family"]
+    args.diff4diff = bool(args.diff4diff or (saved and saved["recipe"].get("diff4diff", False)))
     defaults = dict(steps=4, height=512, width=512, guidance=1.0, frames=17, audio_seconds=10.0, seed=42)
     if family_hint == "wan":
         defaults.update(steps=30, width=896, guidance=5.0, frames=33)
@@ -112,6 +117,11 @@ def main():
         ):
             parser.error("match the saved text-to-video/image-to-video pipeline mode")
         image_conditioned = bool(args.image)
+    if args.diff4diff:
+        if family != "wan" or image_conditioned:
+            parser.error("--diff4diff supports Wan text-to-video only")
+        if args.action == "run" and args.fp8_layers:
+            parser.error("--diff4diff cannot be combined with --fp8-layers")
     os.environ["CUDA_VISIBLE_DEVICES"] = str(args.gpu)
     import torch
     import macaq_diffusers as macaq
@@ -139,6 +149,9 @@ def main():
     if args.action == "run":
         from kernels import set_kernel
         set_kernel(pipe.transformer, args.kernel, args.fp8_layers)
+    if args.diff4diff:
+        from diff4diff import configure_pipeline
+        configure_pipeline(pipe, args.kernel)
     image = (
         load_image(str(args.image)).resize((args.width, args.height))
         if args.image
@@ -184,11 +197,13 @@ def main():
             args.flips,
             args.max_rows,
             keep_layers=args.keep_layers,
+            svd_rank=args.svd_rank,
             progress=lambda index, total, name: print(
                 f"Quantizing {index + 1}/{total}: {name}", flush=True
             ) if index % 10 == 0 or index == total - 1 else None,
         )
         recipe.update(
+            diff4diff=args.diff4diff,
             source=dict(
                 model=args.model,
                 revision=args.revision,
