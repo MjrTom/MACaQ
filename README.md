@@ -3,6 +3,7 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-00bcd4?style=flat-square" alt="License: Apache 2.0"></a>
   <a href="https://arxiv.org/abs/2611.10649"><img src="https://img.shields.io/badge/arXiv-2611.10649-ff5b63?style=flat-square" alt="arXiv: 2611.10649"></a>
+  <a href="https://arxiv.org/abs/2611.36272"><img src="https://img.shields.io/badge/Diff4Diff-2611.36272-00bcd4?style=flat-square" alt="Diff4Diff paper"></a>
   <a href="https://huggingface.co/collections/huawei-csl/macaq"><img src="https://img.shields.io/badge/HF-Models-ffd21e?style=flat-square" alt="HF Models"></a>
 </p>
 
@@ -190,6 +191,20 @@ If you use MACaQ in your research, please cite the [paper](https://arxiv.org/abs
   archivePrefix = {arXiv},
   primaryClass  = {cs.LG},
   url           = {https://arxiv.org/abs/2611.10649}
+}
+```
+
+If you use Diff4Diff, please also cite the [Diff4Diff paper](https://arxiv.org/abs/2611.36272):
+
+```bibtex
+@misc{bich2026diff4diff,
+  title         = {{Diff4Diff}: Differential Activation Quantization for Diffusion Transformers},
+  author        = {Bich, Philippe and Boretti, Chiara and Chang, Hyun-Min and Cavigelli, Lukas and Muller, Lorenz K},
+  year          = {2026},
+  eprint        = {2611.36272},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url           = {https://arxiv.org/abs/2611.36272}
 }
 ```
 
