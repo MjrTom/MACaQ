@@ -106,11 +106,30 @@ W4A4 in the example above.
 
 ## Wan with Diff4Diff
 
-Combine MACaQ with **Diff4Diff** for Wan2.2 text-to-video generation. Fused Triton
-kernels encode the paired guidance branches and reconstruct their outputs.
-Quantize once, then reuse the saved checkpoint for new prompts.
+Generate videos with the ready-to-use
+[Wan2.2 MACaQ + Diff4Diff checkpoint](https://huggingface.co/huawei-csl/Wan2.2-TI2V-5B-MACaQ-Diff4Diff-W4A4),
+including an SVD correction:
 
-Prepare example prompts, or supply your own file with one video description per line:
+```bash
+.venv-diffusers/bin/hf download huawei-csl/Wan2.2-TI2V-5B-MACaQ-Diff4Diff-W4A4 \
+  --local-dir models/wan-macaq-d4d
+.venv-diffusers/bin/python diffusers/cli.py run \
+  --checkpoint models/wan-macaq-d4d \
+  --prompt 'A fox walks through a snowy forest at sunrise.' \
+  --frames 49 --steps 30 --height 512 --width 896 --guidance 5 --seed 42 \
+  --fps 16 --output outputs/fox.mp4
+```
+
+The checkpoint restores Diff4Diff and the SVD correction automatically. Fused
+Triton inference is enabled by default, including Wan modulation and rotary
+kernels. Use `--kernel reference` for the reference path.
+Guidance above 1 uses paired inference; guidance at or below 1 uses ordinary
+quantized inference. This adapter supports single-transformer Wan text-to-video.
+
+<details>
+<summary><strong>Quantize your own Wan model</strong></summary>
+
+Prepare example prompts, or supply a file with one video description per line:
 
 ```bash
 python3.12 examples/prepare_diffusion_calibration.py --output data/wan-d4d
@@ -122,23 +141,11 @@ python3.12 examples/prepare_diffusion_calibration.py --output data/wan-d4d
   --output models/wan-macaq-d4d
 ```
 
-Choose prompts covering the subjects, motion, lighting and camera movements
-of your application. Increasing `--flips` can improve quantization quality at
-the cost of longer quantization.
+Choose prompts covering the subjects, motion, lighting and camera movements of
+your application. Increasing `--flips` can improve quality at the cost of longer
+quantization. Generate videos with the `run` command above.
 
-Generate a video:
-
-```bash
-.venv-diffusers/bin/python diffusers/cli.py run \
-  --checkpoint models/wan-macaq-d4d \
-  --prompt 'A fox walks through a snowy forest at sunrise.' \
-  --frames 49 --steps 30 --height 512 --width 896 --guidance 5 --seed 42 \
-  --output outputs/fox.mp4
-```
-
-The checkpoint restores Diff4Diff automatically. Guidance above 1 uses the paired
-path; guidance at or below 1 uses ordinary quantized inference. This adapter
-supports single-transformer Wan text-to-video, including Wan2.2-TI2V-5B.
+</details>
 
 <details>
 <summary><strong>Optional SVD correction</strong></summary>

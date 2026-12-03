@@ -54,6 +54,8 @@ images, video or audio. Image-to-video uses conditioning images during calibrati
 
 **[Install, quantize and generate →](diffusers/README.md)**
 
+Ready to use: [Wan2.2 W4A4 with MACaQ + Diff4Diff](https://huggingface.co/huawei-csl/Wan2.2-TI2V-5B-MACaQ-Diff4Diff-W4A4).
+
 | Model | Instructions |
 |:---|:---|
 | `black-forest-labs/FLUX.2-klein-4B` | [Image generation](diffusers/README.md#image-models) |

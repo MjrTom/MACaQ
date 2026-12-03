@@ -145,7 +145,13 @@ def paired_linear(x, base):
         else None
     )
     out = torch.empty((m, n), device=x.device, dtype=x.dtype)
-    _gemm[(triton.cdiv(m, 64), triton.cdiv(n, 128))](
+    bm, bn, warps = 64, 128, 8
+    if m >= 512 and down is not None and down.shape[1] == 16:
+        if (k, n) in ((3072, 3072), (3072, 14336)):
+            bm = 128
+        elif (k, n) == (14336, 3072):
+            bm, bn, warps = 128, 64, 4
+    _gemm[(triton.cdiv(m, bm), triton.cdiv(n, bn))](
         a,
         base.W_packed,
         s,
@@ -160,7 +166,9 @@ def paired_linear(x, base):
         0 if down is None else down.shape[1],
         down is not None,
         base.bias is not None,
-        num_warps=8,
+        BM=bm,
+        BN=bn,
+        num_warps=warps,
         num_stages=3,
     )
     return out.reshape(*x.shape[:-1], n)
@@ -240,4 +248,7 @@ def configure_pipeline(pipe, mode="fused"):
         replacement._pipeline_ref = weakref.ref(pipe)
         parent, _, leaf = name.rpartition(".")
         setattr(pipe.transformer.get_submodule(parent), leaf, replacement)
+    from wan_kernels import configure_wan_kernels
+
+    configure_wan_kernels(pipe.transformer, enabled=mode == "fused")
     return pipe
