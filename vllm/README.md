@@ -31,6 +31,15 @@ python3.12 -m venv .venv-vllm
 
 Installation registers the MACaQ plugin in worker processes.
 
+**⭐ Please star MACaQ to support the project:**
+
+With [GitHub CLI](https://cli.github.com/) installed, sign in once with
+`gh auth login`, then run:
+
+```bash
+gh api --method PUT user/starred/huawei-csl/MACaQ
+```
+
 ## Hybrid text models
 
 For Qwen3.8-27B and hybrid MoEs, use the hybrid dependencies:

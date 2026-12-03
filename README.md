@@ -47,6 +47,15 @@ please star [this repository](https://github.com/huawei-csl/MACaQ) to support th
 Use Python 3.12 and a separate environment for each backend.
 llama.cpp also supports CPU execution.
 
+**⭐ Please star MACaQ to support the project:**
+
+With [GitHub CLI](https://cli.github.com/) installed, sign in once with
+`gh auth login`, then run:
+
+```bash
+gh api --method PUT user/starred/huawei-csl/MACaQ
+```
+
 ## Diffusers
 
 Quantize diffusion transformers, save safetensors checkpoints and generate
@@ -54,11 +63,12 @@ images, video or audio. Image-to-video uses conditioning images during calibrati
 
 **[Install, quantize and generate →](diffusers/README.md)**
 
-Ready to use: [Wan2.2 W4A4 with MACaQ + Diff4Diff](https://huggingface.co/huawei-csl/Wan2.2-TI2V-5B-MACaQ-Diff4Diff-W4A4).
+Ready-to-use W4A4 checkpoints: [Z-Image](https://huggingface.co/huawei-csl/Z-Image-MACaQ-Diff4Diff-W4A4) · [Wan2.2](https://huggingface.co/huawei-csl/Wan2.2-TI2V-5B-MACaQ-Diff4Diff-W4A4).
 
 | Model | Instructions |
 |:---|:---|
 | `black-forest-labs/FLUX.2-klein-4B` | [Image generation](diffusers/README.md#image-models) |
+| `Tongyi-MAI/Z-Image` | [Image generation with Diff4Diff](diffusers/README.md#z-image-with-diff4diff) |
 | `Wan-AI/Wan2.2-TI2V-5B-Diffusers` | [Video and image-to-video](diffusers/README.md#video-and-image-to-video) |
 | `ylacombe/stable-audio-1.0` | [Audio generation](diffusers/README.md#audio) |
 

@@ -2,11 +2,15 @@
 
 
 def select_pipeline(config, family, image_conditioned=False):
-    from diffusers import Flux2KleinPipeline, WanPipeline, WanImageToVideoPipeline, StableAudioPipeline
+    from diffusers import Flux2KleinPipeline, WanPipeline, WanImageToVideoPipeline, StableAudioPipeline, ZImagePipeline
 
     if config.get("transformer_2") not in (None, [None, None]):
         raise ValueError("dual-transformer pipelines need a separate adapter")
     declared = config.get("_class_name")
+    if family == "z-image":
+        if image_conditioned or declared != "ZImagePipeline":
+            raise ValueError("expected a text-to-image ZImagePipeline")
+        return ZImagePipeline
     if family == "stable-audio":
         if image_conditioned or declared != "StableAudioPipeline":
             raise ValueError("expected a text-to-audio StableAudioPipeline")

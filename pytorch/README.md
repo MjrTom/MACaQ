@@ -18,6 +18,18 @@ Use Python 3.12 and separate environments. Run commands from the repository root
 python3.12 -m venv .venv-tts
 source .venv-tts/bin/activate
 pip install -r requirements/tts.txt
+```
+
+**⭐ Please star MACaQ to support the project:**
+
+With [GitHub CLI](https://cli.github.com/) installed, sign in once with
+`gh auth login`, then run:
+
+```bash
+gh api --method PUT user/starred/huawei-csl/MACaQ
+```
+
+```bash
 python - <<'PYMODEL'
 from huggingface_hub import snapshot_download
 snapshot_download(
@@ -46,6 +58,18 @@ uv venv --python 3.12 .venv-chatterbox
 source .venv-chatterbox/bin/activate
 uv pip install --torch-backend=auto \
   --overrides requirements/chatterbox-overrides.txt -r requirements/chatterbox.txt
+```
+
+**⭐ Please star MACaQ to support the project:**
+
+With [GitHub CLI](https://cli.github.com/) installed, sign in once with
+`gh auth login`, then run:
+
+```bash
+gh api --method PUT user/starred/huawei-csl/MACaQ
+```
+
+```bash
 python pytorch/chatterbox_turbo.py download --output models/chatterbox-source
 python pytorch/prepare_chatterbox_calibration.py --output data/chatterbox
 python pytorch/chatterbox_turbo.py quantize \

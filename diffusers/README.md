@@ -5,6 +5,7 @@
 - [Supported models](#supported-models)
 - [Install](#install)
 - [Image models](#image-models)
+- [Z-Image with Diff4Diff](#z-image-with-diff4diff)
 - [Video and image-to-video](#video-and-image-to-video)
 - [Wan with Diff4Diff](#wan-with-diff4diff)
 - [Audio](#audio)
@@ -20,6 +21,7 @@ Supported model checkpoints:
 | Model | Hugging Face checkpoint | Task | Adapter |
 |:---|:---|:---|:---|
 | **FLUX.2-klein-4B** | [black-forest-labs/FLUX.2-klein-4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) | Text-to-image | `flux2-klein` |
+| **Z-Image** | [Tongyi-MAI/Z-Image](https://huggingface.co/Tongyi-MAI/Z-Image) | Text-to-image | `z-image` |
 | **Wan2.2-TI2V-5B** | [Wan-AI/Wan2.2-TI2V-5B-Diffusers](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B-Diffusers) | Text-to-video, image-to-video | `wan` |
 | **Stable Audio DiT (community checkpoint)** | [ylacombe/stable-audio-1.0](https://huggingface.co/ylacombe/stable-audio-1.0) | Text-to-audio | `stable-audio` |
 
@@ -36,6 +38,15 @@ precision. Run all commands from the repository root.
 ```bash
 python3.12 -m venv .venv-diffusers
 .venv-diffusers/bin/python -m pip install -r requirements/diffusers.txt
+```
+
+**⭐ Please star MACaQ to support the project:**
+
+With [GitHub CLI](https://cli.github.com/) installed, sign in once with
+`gh auth login`, then run:
+
+```bash
+gh api --method PUT user/starred/huawei-csl/MACaQ
 ```
 
 ## Image models
@@ -55,6 +66,56 @@ python3.12 examples/prepare_diffusion_calibration.py --output data/diffusion
 Replace the examples with representative prompts for your application.
 Use `--revision COMMIT` to pin a remote source. Output directories must be fresh.
 `--steps`, `--height`, `--width`, `--flips` and `--max-rows` control calibration.
+
+## Z-Image with Diff4Diff
+
+Use **Z-Image** with W4A4 weights, Diff4Diff and an SVD correction.
+Download the [ready-to-use checkpoint](https://huggingface.co/huawei-csl/Z-Image-MACaQ-Diff4Diff-W4A4):
+
+```bash
+.venv-diffusers/bin/hf download huawei-csl/Z-Image-MACaQ-Diff4Diff-W4A4 \
+  --local-dir models/z-image-macaq-d4d
+.venv-diffusers/bin/python diffusers/cli.py run \
+  --checkpoint models/z-image-macaq-d4d \
+  --prompt 'A red panda resting on a mossy branch, soft morning light.' \
+  --height 1024 --width 1024 --steps 28 --guidance 4 --seed 42 \
+  --output outputs/red-panda.png
+```
+
+The checkpoint restores Diff4Diff, the SVD correction and the fused Triton path
+automatically. Use `--negative-prompt` to describe unwanted content.
+`--cfg-truncation` adjusts when guidance is applied;
+`--kernel reference` selects the reference path.
+
+Full image generation speed relative to BF16 (1×). PSNR and LPIPS are
+measured against BF16 on 200 matched images.
+
+| Method | Speedup ↑ | PSNR (dB) ↑ | LPIPS ↓ |
+|:---|---:|---:|---:|
+| SVDQuant | 1.21× | 17.91 | 0.3945 |
+| **MACaQ + SVD + Diff4Diff** | **1.61×** | 18.01 | 0.3832 |
+
+The SVDQuant reference uses native W4A4 kernels and separate BF16 SVD
+projections. MACaQ uses the fused Triton runtime. Both use rank-32 SVD.
+
+<details>
+<summary><strong>Quantize your own Z-Image checkpoint</strong></summary>
+
+Supply representative image descriptions, one per line, or prepare examples:
+
+```bash
+python3.12 examples/prepare_diffusion_calibration.py --output data/z-image
+.venv-diffusers/bin/python diffusers/cli.py quantize \
+  --family z-image --model Tongyi-MAI/Z-Image \
+  --calibration data/z-image/calibration.txt --diff4diff --svd-rank 32 \
+  --flips 256 --max-rows 512 --steps 28 --guidance 4 \
+  --height 1024 --width 1024 --output models/z-image-custom
+```
+
+Generate with the same `run` command, using `--checkpoint models/z-image-custom`.
+Increase `--flips` to spend more time refining the quantized weights.
+
+</details>
 
 ## Video and image-to-video
 

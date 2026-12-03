@@ -11,7 +11,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
     q = sub.add_parser("quantize")
-    q.add_argument("--family", choices=("flux2-klein", "wan", "stable-audio"), required=True)
+    q.add_argument("--family", choices=("flux2-klein", "z-image", "wan", "stable-audio"), required=True)
     calibration = q.add_mutually_exclusive_group(required=True)
     calibration.add_argument(
         "--calibration",
@@ -35,7 +35,7 @@ def main():
                    help="layer-name glob using FP8 activations; packed weights stay 4-bit")
     for p in (q, r):
         p.add_argument("--diff4diff", action="store_true", default=None,
-                       help="paired guidance for Wan text-to-video")
+                       help="paired guidance for Wan video or Z-Image images")
         p.add_argument(
             "--model",
             required=p is q,
@@ -47,6 +47,9 @@ def main():
         p.add_argument("--height", type=int)
         p.add_argument("--width", type=int)
         p.add_argument("--guidance", type=float)
+        p.add_argument("--negative-prompt")
+        p.add_argument("--cfg-normalization", action=argparse.BooleanOptionalAction, default=None)
+        p.add_argument("--cfg-truncation", type=float)
         p.add_argument("--seed", type=int)
         p.add_argument("--kernel", choices=("reference", "fused"), default="fused")
         p.add_argument(
@@ -63,6 +66,9 @@ def main():
     defaults = dict(steps=4, height=512, width=512, guidance=1.0, frames=17, audio_seconds=10.0, seed=42)
     if family_hint == "wan":
         defaults.update(steps=30, width=896, guidance=5.0, frames=33)
+    elif family_hint == "z-image":
+        defaults.update(steps=28, height=1024, width=1024, guidance=4.0,
+                        cfg_normalization=False, cfg_truncation=1.0)
     elif family_hint == "stable-audio":
         defaults.update(steps=100, guidance=7.0)
     if saved is not None:
@@ -115,13 +121,17 @@ def main():
         if "image_conditioned" in source and bool(args.image) != bool(
             source["image_conditioned"]
         ):
-            parser.error("match the saved text-to-video/image-to-video pipeline mode")
+            parser.error("match the saved text-only/image-conditioned pipeline mode")
         image_conditioned = bool(args.image)
     if args.diff4diff:
-        if family != "wan" or image_conditioned:
-            parser.error("--diff4diff supports Wan text-to-video only")
+        if family not in ("wan", "z-image") or image_conditioned:
+            parser.error("--diff4diff supports Wan text-to-video and Z-Image text-to-image")
         if args.action == "run" and args.fp8_layers:
             parser.error("--diff4diff cannot be combined with --fp8-layers")
+    if args.negative_prompt is not None and family not in ("wan", "z-image"):
+        parser.error("--negative-prompt is supported for Wan and Z-Image")
+    if family == "z-image" and not 0 <= args.cfg_truncation <= 1:
+        parser.error("--cfg-truncation must be between 0 and 1")
     os.environ["CUDA_VISIBLE_DEVICES"] = str(args.gpu)
     import torch
     import macaq_diffusers as macaq
@@ -165,8 +175,12 @@ def main():
             guidance_scale=args.guidance,
             height=args.height,
             width=args.width,
-            generator=torch.Generator("cuda").manual_seed(seed),
+            generator=torch.Generator("cpu" if family == "z-image" else "cuda").manual_seed(seed),
         )
+        if args.negative_prompt is not None:
+            kwargs["negative_prompt"] = args.negative_prompt
+        if family == "z-image":
+            kwargs.update(cfg_normalization=args.cfg_normalization, cfg_truncation=args.cfg_truncation)
         if family == "stable-audio":
             kwargs.pop("height")
             kwargs.pop("width")
@@ -222,6 +236,8 @@ def main():
             },
             vae_dtype=str(pipe.vae.dtype),
         )
+        if family == "z-image":
+            recipe["settings"].update(cfg_normalization=args.cfg_normalization, cfg_truncation=args.cfg_truncation)
         if args.image:
             recipe["image_sha256"] = macaq.file_hash(args.image)
         macaq.save_checkpoint(pipe.transformer, args.output, recipe)
@@ -230,7 +246,7 @@ def main():
         with torch.inference_mode():
             result = generate(args.prompt, args.seed)
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        if family == "flux2-klein":
+        if family in ("flux2-klein", "z-image"):
             result.images[0].save(args.output)
         elif family == "stable-audio":
             import soundfile as sf

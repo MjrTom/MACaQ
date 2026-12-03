@@ -33,6 +33,13 @@ def targets(transformer, family):
                         "double_blocks", "single_blocks"))
                     and not any(part in name.lower() for part in excluded))
         expected = "Flux2Transformer2DModel"
+    elif family == "z-image":
+        select = lambda n, m: (
+            isinstance(m, torch.nn.Linear)
+            and n.startswith(("layers.", "noise_refiner.", "context_refiner."))
+            and "adaLN_modulation" not in n
+        )
+        expected = "ZImageTransformer2DModel"
     elif family == "wan":
         select = lambda n, m: isinstance(m, torch.nn.Linear) and n.startswith("blocks.")
         expected = "WanTransformer3DModel"
@@ -40,7 +47,7 @@ def targets(transformer, family):
         select = lambda n, m: isinstance(m, torch.nn.Linear) and n.startswith("transformer_blocks.")
         expected = "StableAudioDiTModel"
     else:
-        raise ValueError("family must be flux2-klein, wan or stable-audio")
+        raise ValueError("family must be flux2-klein, z-image, wan or stable-audio")
     if type(transformer).__name__ != expected:
         raise ValueError(
             f"{family} requires {expected}, got {type(transformer).__name__}"
@@ -344,11 +351,12 @@ def load_checkpoint(transformer, checkpoint):
 def load_transformer(checkpoint):
     """Build only from config, restoring saved tensors without original DiT weights."""
     from accelerate import init_empty_weights
-    from diffusers import Flux2Transformer2DModel, WanTransformer3DModel, StableAudioDiTModel
+    from diffusers import Flux2Transformer2DModel, WanTransformer3DModel, StableAudioDiTModel, ZImageTransformer2DModel
 
     manifest = json.loads((Path(checkpoint) / "macaq.json").read_text())
     classes = {
         "Flux2Transformer2DModel": Flux2Transformer2DModel,
+        "ZImageTransformer2DModel": ZImageTransformer2DModel,
         "WanTransformer3DModel": WanTransformer3DModel,
         "StableAudioDiTModel": StableAudioDiTModel,
     }

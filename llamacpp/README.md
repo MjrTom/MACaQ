@@ -59,6 +59,15 @@ and `--gpu-layers 0`. CPU quantization takes longer.
 
 </details>
 
+**⭐ Please star MACaQ to support the project:**
+
+With [GitHub CLI](https://cli.github.com/) installed, sign in once with
+`gh auth login`, then run:
+
+```bash
+gh api --method PUT user/starred/huawei-csl/MACaQ
+```
+
 ## Prepare a model
 
 Start with an original full-precision GGUF and its matching HF checkpoint.

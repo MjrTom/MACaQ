@@ -151,6 +151,14 @@ def paired_linear(x, base):
             bm = 128
         elif (k, n) == (14336, 3072):
             bm, bn, warps = 128, 64, 4
+    if down is not None and down.shape[1] == 32:
+        if (k, n) in ((3840, 3840), (3840, 10240), (10240, 3840)):
+            if m >= 512:
+                bm = 128
+            elif k == 10240:
+                bm, bn = 128, 64
+            else:
+                warps = 4
     _gemm[(triton.cdiv(m, bm), triton.cdiv(n, bn))](
         a,
         base.W_packed,
@@ -194,15 +202,19 @@ def reference_linear(x, base):
 
 
 def configure_pipeline(pipe, mode="fused"):
-    """Use paired guidance on single-transformer Wan text-to-video pipelines."""
+    """Use paired guidance on Wan video and Z-Image image pipelines."""
     import weakref
-    from diffusers import WanPipeline
+    from diffusers import WanPipeline, ZImagePipeline
     from kernels import DiffusionW4A4Linear, FusedW4A4Linear
     from wan_diff4diff import Diff4DiffWanPipeline
+    from z_image import Diff4DiffZImagePipeline, configure_zimage_pipeline
+
+    if type(pipe) in (ZImagePipeline, Diff4DiffZImagePipeline):
+        return configure_zimage_pipeline(pipe, mode)
 
     if type(pipe) not in (WanPipeline, Diff4DiffWanPipeline):
         raise ValueError(
-            "Diff4Diff currently supports Wan text-to-video pipelines only"
+            "Diff4Diff supports Wan text-to-video and Z-Image text-to-image pipelines"
         )
     if (
         getattr(pipe, "transformer_2", None) is not None
