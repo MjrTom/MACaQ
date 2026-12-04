@@ -7,7 +7,7 @@
   <a href="https://huggingface.co/collections/huawei-csl/macaq"><img src="https://img.shields.io/badge/HF-Models-ffd21e?style=flat-square" alt="HF Models"></a>
 </p>
 
-> 📣 **News:** Our MACaQ-quantized **Qwen4-27B** models, compatible with **standard llama.cpp**, are coming soon! We'll share the download link here.
+> 📣 **News:** **Qwen4-35B-A3B MACaQ-R** GGUFs are available in **Q4, 3 bit and 2.75 bit**, compatible with **standard llama.cpp**. [Download and run](llamacpp/README.md#qwen4-35b-a3b).
 
 > 📣 **News:** MACaQ now supports **Diff4Diff** for Wan2.2 video generation, with fused W4A4 kernels and optional SVD correction. [Get started](diffusers/README.md#wan-with-diff4diff).
 
@@ -82,6 +82,7 @@ Supports 2-, 3- and 4-bit [GGUF formats](llamacpp/README.md#formats).
 
 | Model | Instructions |
 |:---|:---|
+| `Qwen/Qwen4-35B-A3B` | [Q4, 3-bit and 2.75-bit downloads](llamacpp/README.md#qwen4-35b-a3b) |
 | `Qwen/Qwen3-4B` | [Dense Qwen3 workflow](llamacpp/README.md#prepare-a-model) |
 | `Qwen/Qwen3.8-27B` | [Hybrid text workflow](llamacpp/README.md#hybrid-text-models) · [MACaQ-R](llamacpp/README.md#macaq-r) |
 | `Qwen/Qwen3-30B-A3B` | [MoE workflow](llamacpp/README.md#mixture-of-experts) |

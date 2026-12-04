@@ -2,6 +2,7 @@
 
 **Contents**
 
+- [Qwen4-35B-A3B](#qwen4-35b-a3b)
 - [Install](#install)
 - [Prepare a model](#prepare-a-model)
 - [Quantize and save](#quantize-and-save)
@@ -20,6 +21,52 @@ please star [this repository](https://github.com/huawei-csl/MACaQ) to support th
 Run all commands from the repository root. Quantization and calibration use
 the included tools. **MACaQ-R** GGUFs load with
 [standard llama.cpp](../README.md#macaq-r-with-standard-llamacpp).
+
+## Qwen4-35B-A3B
+
+Ready-to-use MACaQ-R GGUFs run with an up-to-date
+[standard llama.cpp installation](https://github.com/ggml-org/llama.cpp#quick-start)
+that supports Qwen4. No MACaQ runtime or additional quantization is needed.
+
+| Pack | File size | Download |
+|:---|---:|:---|
+| Q4 | 35.18 GB | [Hugging Face](https://huggingface.co/huawei-csl/Qwen4-35B-A3B-MACaQ-R-Q4-GGUF) |
+| 3 bit | 24.98 GB | [Hugging Face](https://huggingface.co/huawei-csl/Qwen4-35B-A3B-MACaQ-R-3bit-GGUF) |
+| 2.75 bit | 23.85 GB | [Hugging Face](https://huggingface.co/huawei-csl/Qwen4-35B-A3B-MACaQ-R-2.75bit-GGUF) |
+
+Sizes are for the complete GGUF, including n-gram embeddings and MTP weights.
+The 3-bit and 2.75-bit labels describe the average decoder weight precision.
+
+Download a pack with the [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/guides/cli):
+
+```bash
+hf download huawei-csl/Qwen4-35B-A3B-MACaQ-R-Q4-GGUF \
+  Qwen4-35B-A3B-MACaQ-R-Q4_K_M.gguf --local-dir models/qwen4
+
+llama-cli -m models/qwen4/Qwen4-35B-A3B-MACaQ-R-Q4_K_M.gguf -ngl 99 -c 8192
+```
+
+<details>
+<summary><strong>Download the smaller packs</strong></summary>
+
+```bash
+hf download huawei-csl/Qwen4-35B-A3B-MACaQ-R-3bit-GGUF \
+  Qwen4-35B-A3B-MACaQ-R-3bit.gguf --local-dir models/qwen4
+
+hf download huawei-csl/Qwen4-35B-A3B-MACaQ-R-2.75bit-GGUF \
+  Qwen4-35B-A3B-MACaQ-R-2.75bit.gguf --local-dir models/qwen4
+```
+
+Use the downloaded file with the same `llama-cli` command above.
+
+</details>
+
+For an HTTP API:
+
+```bash
+llama-server -m models/qwen4/Qwen4-35B-A3B-MACaQ-R-Q4_K_M.gguf \
+  -ngl 99 -c 8192 --port 8080
+```
 
 ## Install
 
@@ -106,10 +153,10 @@ quantize, while the GGUF format and file size stay the same.
 
 ## MACaQ-R
 
-Refine an existing native K-quant **MoE** GGUF, then use it with standard
+Refine an existing native K-quant GGUF, then use it with standard
 llama.cpp. MACaQ-R updates Q4_K, Q5_K and Q6_K weight codes while retaining
 block scales, tensor formats and the original activation basis. Other tensors
-are copied unchanged.
+are copied unchanged. Supports Qwen3.8-27B and the MoE adapters below.
 
 Use the [installation above](#install) and the matching original HF checkpoint
 and full-precision teacher GGUF. The bundled calibration tool is used during
@@ -128,6 +175,7 @@ continue an interrupted run. For multiple devices, add `--gpus 0,1,2`.
 Use `--gpu-layers 0` for CPU calibration or choose how many teacher layers to offload.
 Increasing `--iterations` spends more time refining codes; it does not change
 the tensor formats or block scales. Keep evaluation inputs separate from calibration.
+For calibration text containing chat and tool-call markers, add `--parse-special`.
 
 <details>
 <summary><strong>Qwen3.6-35B-A3B from Unsloth UD-Q4_K_XL</strong></summary>
