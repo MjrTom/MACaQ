@@ -7,7 +7,7 @@ transformers==5.2.0
 diffusers==0.39.0
 accelerate==1.15.0
 safetensors==0.8.0
-numpy==1.26.4
+numpy==2.2.6
 scipy==1.15.3
 pandas==2.3.3
 scikit-learn==1.6.1
