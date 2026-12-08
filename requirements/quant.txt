@@ -1,5 +1,5 @@
 torch>=2.7
-triton>=3.2
+triton>=3.9.0
 transformers>=4.57
 datasets
 safetensors
