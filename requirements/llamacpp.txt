@@ -5,7 +5,7 @@ accelerate==1.15.0
 safetensors>=0.8
 huggingface-hub>=0.34,<1
 datasets==5.0.1
-tqdm>=4.27
+tqdm>=4.66.5
 pyyaml>=5.1
 requests>=2.25
 sentencepiece==0.2.2
