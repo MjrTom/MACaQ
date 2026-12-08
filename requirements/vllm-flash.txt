@@ -1,6 +1,6 @@
 vllm==0.30.0
 torch==2.13.0
-triton==3.7.1
+triton==3.9.0
 transformers==5.20.2
 accelerate==1.15.0
 safetensors==0.8.0

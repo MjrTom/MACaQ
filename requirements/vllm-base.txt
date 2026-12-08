@@ -1,6 +1,6 @@
 vllm==0.20.2
 torch>=2.7
-triton>=3.2
+triton>=3.9.0
 flashinfer-python
 datasets
 numpy

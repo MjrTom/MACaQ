@@ -2,7 +2,7 @@ chatterbox-tts @ git+https://github.com/resemble-ai/chatterbox.git@ab55923c27757
 resemble-perth @ git+https://github.com/resemble-ai/Perth.git@ff1c8ac55a976971245cdd53c18d6131ca00d993
 torch==2.11.0
 torchaudio==2.11.0
-triton==3.6.0
+triton==3.9.0
 transformers==5.2.0
 diffusers==0.39.0
 accelerate==1.15.0
