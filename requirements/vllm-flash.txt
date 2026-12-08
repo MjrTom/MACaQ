@@ -4,5 +4,5 @@ triton==3.7.1
 transformers==5.20.2
 accelerate==1.15.0
 safetensors==0.8.0
-numpy==2.3.5
+numpy==2.2.6
 pillow==13.0.0

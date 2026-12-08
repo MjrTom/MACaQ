@@ -7,4 +7,4 @@ flashinfer-python==0.6.8.post1
 datasets==5.0.1
 accelerate==1.15.0
 huggingface-hub==1.17.0
-numpy==2.3.5
+numpy==2.2.6
