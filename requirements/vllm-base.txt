@@ -1,5 +1,5 @@
 vllm==0.20.2
-torch>=2.7
+torch>=2.13.0
 triton>=3.9.0
 flashinfer-python
 datasets
