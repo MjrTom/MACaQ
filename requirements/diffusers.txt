@@ -1,4 +1,4 @@
-torch==2.16.0
+torch==2.16.0+cpu
 triton==3.9.0
 diffusers==0.39.0
 transformers==5.25.0

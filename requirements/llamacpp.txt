@@ -1,5 +1,5 @@
 numpy==2.2.6
-torch==2.16.0
+torch==2.16.0+cpu
 transformers==5.25.0
 accelerate==1.15.0
 safetensors>=0.8

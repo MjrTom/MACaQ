@@ -1,6 +1,6 @@
 -r quant.txt
 -r vllm-base.txt
-torch==2.16.0
+torch==2.16.0+cpu
 triton==3.9.0
 transformers==5.25.0
 flashinfer-python==0.6.8.post1
